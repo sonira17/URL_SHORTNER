@@ -14,4 +14,5 @@ class URL(Base):
     # server default - tells the postgres that at the time of url created we don't need to send created_at its deault value is sureent time 
     created_at : Mapped[datetime]=mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     expires_at: Mapped[Optional[datetime]]=mapped_column(DateTime(timezone=True), nullable=True)
+    click_count: Mapped[int] = mapped_column(default=0,nullable=False)
 
