@@ -1,4 +1,4 @@
-from sqlalchemy.orm import DeclarativeBase, Mapped , mapped_column, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped , mapped_column
 from typing import Optional
 from sqlalchemy import String,Text, DateTime,func
 from datetime import datetime
