@@ -6,7 +6,9 @@
 # find the click count by short code 
 
 from app.models.url import URL
+from app.models.events import Events
 from sqlalchemy import select , update
+from sqlalchemy.dialects.postgresql import insert
 
 class URLRepository:
     def __init__(self,session):
@@ -50,15 +52,34 @@ class URLRepository:
             return None
         return url_res.click_count
 
-    def increment_click_count(self,short_code):
-        # this will perfom the atomic operation 
-        stmt = ( update(URL).where(URL.short_code == short_code).values(click_count=URL.click_count + 1).returning(URL.click_count))
-        new_count = self.session.scalar(stmt)
-        
-        if new_count is None:
-            return None
-            
-        self.session.commit()
-        return new_count
+    def process_click_count(self,short_code,event_id):
+        try:
+            with self.session.begin():
+                # insert the event into the events table if it is not there
+                stmt=(insert(Events).values(event_id=event_id).on_conflict_do_nothing(index_elements=["event_id"]).returning(Events.event_id))
+                result=self.session.execute(stmt)
+                # give me single item returned by this query or return none if nothing is found 
+                # scalar: Extracts the first column of the row rather than returning a tuple
+                inserted_event=result.scalar_one_or_none()
+
+                # if event already exists skip processing
+                if inserted_event is None:
+                    return False
+
+                # else increment the click count in postgres as well
+                stmt2 = (update(URL).where(URL.short_code == short_code).values(click_count=URL.click_count + 1))
+
+                result = self.session.execute(stmt2)
+
+                if result.rowcount == 0:
+                    raise ValueError("URL not found")
+
+            return True
+        # true means - event processed successfully , false means - event is already processesd 
+
+        except Exception:
+            raise
+
+
 
 
