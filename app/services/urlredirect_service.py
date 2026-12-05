@@ -7,9 +7,10 @@ import redis
 
 class URLRedirectService:
     # dependency injection 
-    def __init__(self, url_repo, cache):
+    def __init__(self, url_repo, cache,click_track_service):
         self.url_repo=url_repo
         self.cache=cache
+        self.click_track_service=click_track_service
 
     def redirect_url(self,short_code):
         # fetch if short code is present inside the cache 
@@ -46,6 +47,7 @@ class URLRedirectService:
                 self.cache.set(short_code,long_url, ttl)
             except redis.RedisError as e:
                 print(f"Error occurred while setting cache: {e}")
+        self.click_track_service.track_event(short_code)
 
         return long_url
     
