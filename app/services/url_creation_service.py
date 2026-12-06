@@ -13,13 +13,13 @@ class URLCreationService:
             if existing_url is None:
                 break
 
-            url=URL(
+        url=URL(
                 short_code=short_code,
                 long_url=long_url
             )
 
-            saved_url=self.url_repo.insert(url)
-            return saved_url
+        saved_url=self.url_repo.insert(url)
+        return saved_url
 
 
 

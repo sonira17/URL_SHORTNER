@@ -1,9 +1,7 @@
 from sqlalchemy import String , DateTime , func
 from datetime import datetime
 from sqlalchemy.orm import DeclarativeBase, Mapped , mapped_column
-
-class Base(DeclarativeBase):
-    pass
+from app.database.base import Base
 
 class Events(Base):
     __tablename__="events"

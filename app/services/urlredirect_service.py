@@ -16,12 +16,14 @@ class URLRedirectService:
         # fetch if short code is present inside the cache 
         try:
             long_url=self.cache.get(short_code)
+            
         except redis.RedisError as e:
             print(f"Error occurred while fetching from cache: {e}")
             long_url=None
 
         if long_url is not None:
-            # cache hit 
+            # cache hit
+            self.click_track_service.track_event(short_code) 
             return long_url
 
         # Cache miss 
@@ -30,13 +32,13 @@ class URLRedirectService:
         if url is None:
             return None
         long_url=url.long_url
-        if url.expire_at is not None:
+        if url.expires_at is not None:
             current_time=datetime.now(timezone.utc)
-            if url.expire_at <= current_time:
+            if url.expires_at <= current_time:
                 return None
 
             ttl=int(
-                (url.expire_at - current_time).total_seconds()
+                (url.expires_at - current_time).total_seconds()
             )
 
         else:

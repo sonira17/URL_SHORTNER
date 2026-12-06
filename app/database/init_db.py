@@ -1,5 +1,5 @@
 from app.database.postgres import PostgresDB
-from app.models.url import Base
+from app.database.base import Base
 
 
 def create_tables():

@@ -2,9 +2,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped , mapped_column
 from typing import Optional
 from sqlalchemy import String,Text, DateTime,func
 from datetime import datetime
-
-class Base(DeclarativeBase):
-    pass
+from app.database.base import Base
 
 class URL(Base):
     __tablename__ ="url"
