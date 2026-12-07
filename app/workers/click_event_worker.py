@@ -44,7 +44,7 @@ class ClickEventWorker:
     def ack(self,item,event_id, worker_token):
         pipe=self.redis_client.pipeline()
         try:
-            pipe.watch("processing_owners", "processing_leases")
+            pipe.watch("processing_owners", "processing_leases","event_attempts","processing_events")
             # checking the current owner of the token
             current_owner= pipe.hget("processing_owners", event_id)
             lease_score = pipe.zscore(
@@ -60,7 +60,7 @@ class ClickEventWorker:
             pipe.lrem("processing_events",1,item)
             # remove the lease of the event from the processing_leases
             pipe.zrem("processing_leases",event_id)
-
+            pipe.hdel("event_attempts", event_id)
             pipe.hdel("processing_owners", event_id)
             pipe.execute()
             return True
@@ -99,9 +99,12 @@ class ClickEventWorker:
                     # for atomic transactions 
                     pipe=self.redis_client.pipeline()
                     try:
+
+                        # find the current attempt 
+                        
                
                         # this watch will providde concurrency control 
-                        pipe.watch("processing_events", "processing_leases", "processing_owners")
+                        pipe.watch("processing_events", "processing_leases", "processing_owners","event_attempts")
 
                         # fetch the latest events
                         lease_score=pipe.zscore("processing_leases", event_id)
@@ -119,31 +122,48 @@ class ClickEventWorker:
                         if raw_event is None:
                            
                             break
+                        # find out the current attempt for processing the event 
+                        current_attempt=pipe.hget("event_attempts",event_id)
+
+                        current_attempt = int(current_attempt or 0)
+                        current_attempt += 1
+                        pipe.multi()
+                        pipe.hset("event_attempts",event_id,current_attempt)
+                            
+                        if current_attempt >=3 :
+                                print(f"{event} is pushed into the dlq")
+                                pipe.lpush("event_dlq", raw_event)
+                                pipe.lrem("processing_events", 1 , raw_event)
+                                pipe.hdel("processing_owners",event_id)
+                                pipe.zrem("processing_leases", event_id)
+                                pipe.execute()
+                                break
+                        else:
 
                     # start transaction 
-                        pipe.multi()
-                        pipe.lpush("click_events", raw_event)
+                                
+                                pipe.lpush("click_events", raw_event)
 
-                        pipe.lrem("processing_events", 1, raw_event)
+                                pipe.lrem("processing_events", 1, raw_event)
 
-                        pipe.zrem("processing_leases", event_id)
-                        pipe.hdel("processing_owners", event_id)
+                                pipe.zrem("processing_leases", event_id)
+                                pipe.hdel("processing_owners", event_id)
 
-                        pipe.execute()
-                        break
+                                pipe.execute()
+                                break
 
                     except WatchError:
                         if attempt == 2:
                             print(f"Could not recover event: {event_id}")
                     finally:
                         pipe.reset()
+
+    def run(self):
+        while True:
+            self.recover_expired_event()
+            self.consume_event()
                         
 
-
-
-
-        
-    
 
     
 
