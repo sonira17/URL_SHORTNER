@@ -9,6 +9,7 @@ from app.models.url import URL
 from app.models.events import Events
 from sqlalchemy import select , update
 from sqlalchemy.dialects.postgresql import insert
+from datetime import datetime,timezone
 
 class URLRepository:
     def __init__(self,session):
@@ -79,6 +80,27 @@ class URLRepository:
 
         except Exception:
             raise
+
+    def is_expired(self, short_code):
+        stmt=select(URL).where(URL.short_code==short_code)
+        url_res=self.session.scalars(stmt).one_or_none()
+        if url_res is None:
+            return None
+        if url_res.expires_at is None:
+           return False
+
+        current_time = datetime.now(timezone.utc)
+        if current_time < url_res.expires_at:
+            return False
+        else: 
+            return True
+        
+    
+        
+
+         
+         
+        
 
 
 
