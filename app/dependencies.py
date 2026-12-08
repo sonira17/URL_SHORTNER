@@ -6,6 +6,7 @@ from app.services.url_creation_service import URLCreationService
 from app.cache.redis_cache import ConnectRedis
 from app.workers.click_event_producer import ClickEventProducer
 from app.services.click_track_service import ClickTrackService
+from app.services.urlredirect_service import URLRedirectService
 from fastapi import Depends 
 
 db=PostgresDB()
@@ -40,3 +41,11 @@ def get_event_producer(redis_client=Depends(get_redis)):
 
 def get_click_track_service(event_producer = Depends(get_event_producer)):
     return ClickTrackService(event_producer)
+
+def get_cache():
+    return redis_client
+
+
+
+def get_url_redirect_service(url_repo=Depends(get_url_repo), redis_client=Depends(get_cache) ,click_track_service=Depends(get_click_track_service) ):
+    return URLRedirectService(url_repo, redis_client,click_track_service)
