@@ -3,7 +3,7 @@ from app.cache.interfaces import ConnectCache
 
 class ConnectRedis(ConnectCache):
     def __init__(self):
-        self.connection=redis.Redis(host='localhost', port=6379, decode_response=True)
+        self.connection=redis.Redis(host='localhost', port=6379, decode_responses=True)
 
     def connect(self):
         self.connection.ping()
