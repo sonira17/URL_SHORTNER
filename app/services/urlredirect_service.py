@@ -54,4 +54,3 @@ class URLRedirectService:
         return long_url
     
 
-        
